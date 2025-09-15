@@ -1,6 +1,9 @@
 import { apiService } from './apiService.js';
 import { z } from 'zod';
 // Tool schemas for validation
+export async function askGeminiTool(prompt) {
+    return await apiService.askGemini(prompt);
+}
 export const SearchInvoicesSchema = z.object({
     customerId: z.string().optional(),
     status: z.enum(['paid', 'pending', 'overdue', 'draft']).optional(),

@@ -1,5 +1,6 @@
 // BuildMate MCP Server Configuration
 export const config = {
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY || "AIzaSyAs8LiTJGxG-ornMJXujWzqvktD6dxUlrI",
     // API Configuration
     NODEJS_API_BASE_URL: process.env.NODEJS_API_BASE_URL || 'http://localhost:3001/api',
 

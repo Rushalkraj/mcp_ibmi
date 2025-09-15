@@ -146,6 +146,23 @@ export class ApiService {
             };
         }
     }
+    async askGemini(prompt) {
+        try {
+            const response = await axios.post("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent", {
+                contents: [{ parts: [{ text: prompt }] }]
+            }, {
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": config.GEMINI_API_KEY
+                }
+            });
+            return response.data.candidates[0].content.parts[0].text;
+        }
+        catch (error) {
+            console.error("Gemini API Error:", error.response?.data || error.message);
+            throw new Error("Failed to get response from Gemini");
+        }
+    }
 }
 // Export singleton instance
 export const apiService = new ApiService();
