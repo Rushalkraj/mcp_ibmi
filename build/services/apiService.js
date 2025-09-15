@@ -1,0 +1,152 @@
+import axios from 'axios';
+import { config } from '../config.js';
+// API Service Class
+export class ApiService {
+    client;
+    baseUrl;
+    constructor() {
+        this.baseUrl = config.NODEJS_API_BASE_URL;
+        this.client = axios.create({
+            baseURL: this.baseUrl,
+            timeout: config.API_TIMEOUT,
+            headers: {
+                'Content-Type': 'application/json',
+                'User-Agent': `${config.SERVER_NAME}/${config.SERVER_VERSION}`
+            }
+        });
+        // Add request interceptor for logging
+        this.client.interceptors.request.use((config) => {
+            console.log(`API Request: ${config.method?.toUpperCase()} ${config.url}`);
+            return config;
+        }, (error) => {
+            console.error('API Request Error:', error);
+            return Promise.reject(error);
+        });
+        // Add response interceptor for error handling
+        this.client.interceptors.response.use((response) => {
+            console.log(`API Response: ${response.status} ${response.config.url}`);
+            return response;
+        }, (error) => {
+            console.error('API Response Error:', error.response?.status, error.message);
+            return Promise.reject(this.handleApiError(error));
+        });
+    }
+    handleApiError(error) {
+        if (error.response) {
+            // Server responded with error status
+            return {
+                message: error.response.data?.message || `HTTP ${error.response.status}: ${error.response.statusText}`,
+                status: error.response.status,
+                code: error.response.data?.code
+            };
+        }
+        else if (error.request) {
+            // Request was made but no response received
+            return {
+                message: 'No response received from API server',
+                code: 'NO_RESPONSE'
+            };
+        }
+        else {
+            // Something else happened
+            return {
+                message: error.message || 'Unknown API error',
+                code: 'UNKNOWN_ERROR'
+            };
+        }
+    }
+    // Invoice Methods
+    async searchInvoices(filters) {
+        try {
+            const response = await this.client.get('/invoices', { params: filters });
+            return response.data;
+        }
+        catch (error) {
+            console.error('Error searching invoices:', error);
+            throw new Error('Failed to search invoices. Please try again or contact support.');
+        }
+    }
+    async getInvoiceDetails(invoiceId) {
+        try {
+            const response = await this.client.get(`/invoices/${invoiceId}`);
+            return response.data;
+        }
+        catch (error) {
+            console.error('Error getting invoice details:', error);
+            throw new Error(`Failed to get invoice details for ID: ${invoiceId}. Please verify the invoice ID and try again.`);
+        }
+    }
+    async getInvoicesSummary() {
+        try {
+            const response = await this.client.get('/invoices/summary');
+            return response.data;
+        }
+        catch (error) {
+            console.error('Error getting invoices summary:', error);
+            throw new Error('Failed to get invoices summary. Please try again or contact support.');
+        }
+    }
+    // Order Methods
+    async searchOrders(filters) {
+        try {
+            const response = await this.client.get('/orders', { params: filters });
+            return response.data;
+        }
+        catch (error) {
+            console.error('Error searching orders:', error);
+            throw new Error('Failed to search orders. Please try again or contact support.');
+        }
+    }
+    async getOrderDetails(orderId) {
+        try {
+            const response = await this.client.get(`/orders/${orderId}`);
+            return response.data;
+        }
+        catch (error) {
+            console.error('Error getting order details:', error);
+            throw new Error(`Failed to get order details for ID: ${orderId}. Please verify the order ID and try again.`);
+        }
+    }
+    async getOrdersSummary() {
+        try {
+            const response = await this.client.get('/orders/summary');
+            return response.data;
+        }
+        catch (error) {
+            console.error('Error getting orders summary:', error);
+            throw new Error('Failed to get orders summary. Please try again or contact support.');
+        }
+    }
+    // Health Check
+    async healthCheck() {
+        try {
+            const response = await this.client.get('/health');
+            return response.status === 200;
+        }
+        catch (error) {
+            console.error('Health check failed:', error);
+            return false;
+        }
+    }
+    // Get API Status
+    async getApiStatus() {
+        try {
+            const response = await this.client.get('/health');
+            return {
+                status: 'healthy',
+                message: 'API is responding normally',
+                timestamp: new Date().toISOString()
+            };
+        }
+        catch (error) {
+            return {
+                status: 'unhealthy',
+                message: 'API is not responding',
+                timestamp: new Date().toISOString()
+            };
+        }
+    }
+}
+// Export singleton instance
+export const apiService = new ApiService();
+export default apiService;
